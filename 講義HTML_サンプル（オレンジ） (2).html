@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Gitで変更を記録する（60分の講義）</title>
+<style>
+/* 色は、ここ（:root）の値だけを直します。 */
+:root {
+  --main: #9a3412;        /* ヘッダー・見出しの色（濃いオレンジ） */
+  --accent: #ea580c;      /* 線・リンク・ボタンの色（オレンジ） */
+  --amber: #d97706;       /* 台本・時間の印 */
+  --text: #292524;
+  --bg: #ffffff;
+  --soft: #fff7ed;        /* 目次・表の見出し・時間割の背景 */
+  --line: #fed7aa;        /* 薄い線 */
+  --mark: #fde68a;        /* ==黄色マーカー== */
+  --width: 1080px;        /* ページの最大幅 */
+}
+
+* { box-sizing: border-box; }
+body { margin: 0; color: var(--text); background: var(--bg);
+       font: 16px/1.8 "Yu Gothic UI", Meiryo, system-ui, sans-serif; }
+
+/* ヘッダー */
+.top { background: linear-gradient(120deg, var(--main), var(--accent)); color: #fff; padding: 28px 24px; }
+.top h1 { max-width: var(--width); margin: 0 auto; font-size: 1.8rem; }
+.top p { max-width: var(--width); margin: 4px auto 0; opacity: .92; }
+.top p:empty { display: none; }
+
+/* 目次（左）と本文（右） */
+.page { max-width: var(--width); margin: 0 auto; padding: 24px;
+        display: grid; grid-template-columns: 230px 1fr; gap: 32px; }
+.toc { position: sticky; top: 16px; align-self: start; background: var(--soft);
+       border: 1px solid var(--line); border-radius: 10px; padding: 12px 16px; font-size: .9rem; }
+.toc p { margin: 0 0 4px; font-weight: bold; color: var(--main); }
+.toc ol { margin: 0; padding-left: 1.2em; }
+.toc .min { color: var(--amber); font-size: .85em; white-space: nowrap; }
+main { min-width: 0; }
+@media (max-width: 800px) { .page { grid-template-columns: 1fr; } .toc { position: static; } }
+
+/* 時間割 */
+.plan { background: var(--soft); border: 1px solid var(--line); border-radius: 10px; padding: 12px 16px; margin-bottom: 1.5em; }
+.plan-title { margin: 0 0 6px; font-weight: bold; color: var(--main); }
+.plan table { margin: 0; }
+.plan td { border: 0; border-bottom: 1px dashed var(--line); padding: 4px 8px; }
+.plan .num { text-align: right; white-space: nowrap; color: var(--amber); font-weight: bold; }
+
+/* 見出し・文 */
+h2 { color: var(--main); border-bottom: 3px solid var(--accent); padding-bottom: 4px; margin-top: 2.2em; }
+h3 { color: var(--main); margin-top: 1.6em; }
+a { color: var(--accent); }
+mark { background: var(--mark); padding: 0 2px; border-radius: 2px; }
+img { max-width: 100%; border: 1px solid var(--line); border-radius: 4px; }
+blockquote { margin: 1em 0; padding: 4px 16px; border-left: 4px solid var(--line); color: #57534e; }
+code { background: var(--soft); padding: 1px 5px; border-radius: 4px; font-family: Consolas, monospace; }
+
+/* 種類の印（講義・デモ・実践・まとめ・台本の時間） */
+.kind { display: inline-block; font-size: .72rem; font-weight: bold; color: #fff; border-radius: 4px;
+        padding: 1px 7px; margin-right: 8px; vertical-align: middle; }
+.k-講義 { background: var(--accent); }
+.k-デモ { background: #c2410c; }
+.k-実践 { background: var(--amber); }
+.k-まとめ { background: #78716c; }
+.badge { display: inline-block; background: var(--amber); color: #fff; border-radius: 999px; font-size: .8rem; padding: 0 .7em; margin-left: .5em; }
+
+/* 表 */
+.table { overflow-x: auto; }
+table { border-collapse: collapse; width: 100%; margin: 1em 0; }
+th, td { border: 1px solid var(--line); padding: 6px 10px; text-align: left; vertical-align: top; }
+th { background: var(--soft); color: var(--main); }
+
+/* 囲み */
+.box { border-radius: 10px; padding: 10px 16px; margin: 1em 0; border-left: 6px solid var(--accent); background: var(--soft); }
+.box.note { background: #f5f5f4; border-left-color: #78716c; }
+.box.tip  { background: #ecfdf5; border-left-color: #059669; }
+.box.warn { background: #fef2f2; border-left-color: #dc2626; }
+.box.demo { background: #fff1e6; border-left-color: #c2410c; }
+.box.script { background: #fffbeb; border-left-color: var(--amber); }
+.box.ask { background: #fefce8; border-left-color: #ca8a04; }
+.box.check { background: #f7fee7; border-left-color: #65a30d; }
+.box-title { font-weight: bold; margin: 0 0 4px; color: var(--main); }
+.box > :last-child { margin-bottom: 0; }
+.box.check ul { list-style: none; padding-left: 0; }
+.box.check li::before { content: "☐  "; font-weight: bold; color: #65a30d; }
+
+/* コード（コピー欄） */
+.code { margin: 1em 0; border-radius: 10px; overflow: hidden; border: 1px solid #431407; }
+.code-head { display: flex; justify-content: space-between; align-items: center;
+             background: #7c2d12; color: #ffedd5; padding: 4px 10px; font-size: .85rem; }
+.copy { background: var(--accent); color: #fff; border: 0; border-radius: 4px; padding: 2px 10px; cursor: pointer; }
+.copy:hover { background: #c2410c; }
+.code pre { margin: 0; padding: 12px; background: #1c1917; color: #fafaf9; overflow-x: auto; }
+.code pre code { background: none; padding: 0; }
+
+/* 印刷：囲みとコードは、そのまま紙に出す */
+@media print {
+  .toc, .copy { display: none; }
+  .page { display: block; }
+  .top { background: var(--main); -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+}
+
+</style>
+</head>
+<body>
+<header class="top">
+  <h1>Gitで変更を記録する（60分の講義）</h1>
+  <p>講義・デモ・実践・まとめの順に進めます。</p>
+</header>
+<div class="page">
+  <nav class="toc"><p>目次</p><ol><li><a href="#s1">【講義】Gitとは何か（10分）</a> <span class="min">10分</span></li><li><a href="#s2">【デモ】講師が一度やって見せる（10分）</a> <span class="min">10分</span></li><li><a href="#s3">【実践】受講生が自分の画面で行う（35分）</a> <span class="min">35分</span></li><li><a href="#s4">【まとめ】（5分）</a> <span class="min">5分</span></li></ol></nav>
+  <main>
+<section class="plan"><p class="plan-title">時間割（合計 60分）</p><table><tbody><tr><td><span class="kind k-講義">講義</span></td><td>【講義】Gitとは何か（10分）</td><td class="num">10分</td></tr><tr><td><span class="kind k-デモ">デモ</span></td><td>【デモ】講師が一度やって見せる（10分）</td><td class="num">10分</td></tr><tr><td><span class="kind k-実践">実践</span></td><td>【実践】受講生が自分の画面で行う（35分）</td><td class="num">35分</td></tr><tr><td><span class="kind k-まとめ">まとめ</span></td><td>【まとめ】（5分）</td><td class="num">5分</td></tr></tbody></table></section>
+<h2 id="s1"><span class="kind k-講義">講義</span>【講義】Gitとは何か（10分）</h2>
+<p>Gitは、ファイルの変更を<strong>記録として残す</strong>道具です。いつ、誰が、何を変えたかが、あとから追えます。</p>
+<p><mark>大事なのは、変更を小さく分けて記録すること</mark>です。</p>
+<div class="box ask"><p class="box-title">最初に問いかける</p><p>普段、ファイルを「final_v3_最終.docx」のように保存していませんか。どこが変わったか、すぐ分かりますか。</p></div>
+<div class="box note"><p class="box-title">用語</p><p>「コミット」は、変更を一つの記録としてまとめることです。</p></div>
+<h2 id="s2"><span class="kind k-デモ">デモ</span>【デモ】講師が一度やって見せる（10分）</h2>
+<div class="box demo"><p class="box-title">手順（講師の画面で実行する）</p><ol><li>練習用のフォルダを作る</li><li>その中で記録を始める</li><li>状態を見る</li></ol></div>
+<div class="code"><div class="code-head"><span>bash コピペ：練習フォルダを作る</span><button class="copy" type="button">コピー</button></div><pre><code>mkdir git-practice
+cd git-practice</code></pre></div>
+<div class="code"><div class="code-head"><span>bash コピペ：記録を始める</span><button class="copy" type="button">コピー</button></div><pre><code>git init
+git status</code></pre></div>
+<div class="box warn"><p class="box-title">初めて使うとき</p><p>記録した人の名前とメールが残ります。例のまま使わず、ご自身の名前を入れてください。</p></div>
+<div class="box script"><p class="box-title">台本<span class="badge">3分</span></p><p>皆さん、こんにちは。今から私の画面で、練習フォルダを作って、記録を始めます。<br>手元の画面でも、同じ順番で打ってください。</p></div>
+<h2 id="s3"><span class="kind k-実践">実践</span>【実践】受講生が自分の画面で行う（35分）</h2>
+<p>受講生は、次の手順を自分の画面で行います。</p>
+<ol><li>練習フォルダを作る</li><li>テキストファイルを作って、記録する</li></ol>
+<div class="code"><div class="code-head"><span>bash コピペ：ファイルを作り、記録する</span><button class="copy" type="button">コピー</button></div><pre><code>echo &quot;最初のメモ&quot; &gt; memo.txt
+git add memo.txt
+git commit -m &quot;最初の記録&quot;</code></pre></div>
+<div class="box tip"><p class="box-title">「nothing to commit」と出たら</p><p>変更がないときに出ます。<code>memo.txt</code> の中身を変えてから、もう一度 <code>git add</code> します。</p></div>
+<div class="box check"><p class="box-title">実践の終わりに、次を確かめる</p><ul><li>git log --oneline に「最初の記録」が出ている</li><li>git status で「nothing to commit」と出る</li><li>自分の名前で記録されている</li></ul></div>
+<div class="table"><table><thead><tr><th>項目</th><th>内容</th></tr></thead><tbody><tr><td>記録の一覧</td><td><code>git log --oneline</code></td></tr><tr><td>状態</td><td><code>git status</code></td></tr></tbody></table></div>
+<h2 id="s4"><span class="kind k-まとめ">まとめ</span>【まとめ】（5分）</h2>
+<p>記録は、<strong>小さく、わかる言葉で</strong>残します。次回は、変更を戻す方法を学びます。</p>
+<p>詳しくは <a href="https://git-scm.com/doc">Git公式ドキュメント</a> を見てください。</p>
+  </main>
+</div>
+<script>
+// コピーボタン：押すとコードの中身をクリップボードに入れます。
+// 使えないとき（古いブラウザ、許可されていないとき）は、予備の方法でコピーします。
+(function () {
+  function copyWithTextarea(text) {
+    var area = document.createElement("textarea");
+    area.value = text;
+    area.setAttribute("readonly", "");
+    area.style.position = "fixed";
+    area.style.opacity = "0";
+    document.body.appendChild(area);
+    area.select();
+    var ok = false;
+    try { ok = document.execCommand("copy"); } catch (e) { ok = false; }
+    area.remove();
+    return ok;
+  }
+
+  function flash(btn, label) {
+    btn.textContent = label;
+    setTimeout(function () { btn.textContent = "コピー"; }, 1500);
+  }
+
+  document.querySelectorAll(".copy").forEach(function (btn) {
+    btn.addEventListener("click", function () {
+      var text = btn.closest(".code").querySelector("code").innerText;
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(
+          function () { flash(btn, "コピーしました"); },
+          function () { flash(btn, copyWithTextarea(text) ? "コピーしました" : "コピーできません"); }
+        );
+      } else {
+        flash(btn, copyWithTextarea(text) ? "コピーしました" : "コピーできません");
+      }
+    });
+  });
+})();
+
+</script>
+</body>
+</html>
